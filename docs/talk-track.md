@@ -1,6 +1,6 @@
 # Talk track
 
-One line per scenario; the lab says the rest. The Mock modal (everything simulated, mTLS especially) opens the page, and the Mock badge stays in the header, also in presenter mode.
+One line per scenario; the lab says the rest. The page opens on a modal that says it runs in Mock mode (everything simulated, mTLS especially), and the Mock badge stays in the header, also in presenter mode.
 
 - **S01 Bearer replay works.** "Whoever holds this token is the agent. The thief is no different to the gateway." This is the lesson; do not skip it.
 - **S02 Audience binding stops replay at another API.** "Good against the wrong API. Useless against the right one."

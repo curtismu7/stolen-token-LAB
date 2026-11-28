@@ -17,3 +17,7 @@ if (typeof globalThis.localStorage?.clear !== "function") {
     value: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear() },
   });
 }
+
+// The Real-or-mock modal opens on every fresh session; the page tests start with it already dismissed (the modal's own tests clear this key).
+beforeEach(() => { try { sessionStorage.setItem("stl-mode-seen-mock", "1"); } catch { /* no sessionStorage */ } });
+afterEach(() => { try { sessionStorage.clear(); } catch { /* no sessionStorage */ } });

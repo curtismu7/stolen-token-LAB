@@ -204,6 +204,7 @@ describe("shell", () => {
     expect(document.documentElement.dataset.present).toBe("1");
     expect(screen.getByTestId("mode-badge")).toBeVisible();
     expect(screen.getByTestId("mode-badge")).toHaveTextContent(/^Mock/);
+    expect(screen.getByTestId("mode-badge")).toHaveAttribute("title", expect.stringMatching(/mTLS defence is a simulation/));   // the claim stays on the page after "Got it"
     expect(screen.getByTestId("mode-select")).toBeVisible();
     expect(screen.getByTestId("presenter-say")).toHaveTextContent(/Whoever holds this token is the agent/);
     expect(localStorage.getItem("stl.present")).toBe("1");

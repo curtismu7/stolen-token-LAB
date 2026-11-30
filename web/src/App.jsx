@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import ShelfLink from "./components/ShelfLink.jsx";// Opened from Customer Agent LAB (UC12 routes here): strip below the banner + header Back only; nothing is preselected.
+import ShelfLink from "./components/ShelfLink.jsx";// Opened from Customer Agent LAB (UC12 routes here): strip below the shell bar + header Back only; nothing is preselected.
 import VerifyMark from "./components/VerifyMark.jsx";
 import ReturnLink from "./return-link/ReturnLink.jsx";
 import { getCatalog, getDiagram, getInfo, resetServer, runScenario, setMode, getTalkTrack } from "./lib/api.js";
@@ -12,10 +12,13 @@ import TokenTab from "./tabs/TokenTab.jsx";
 import DiagramTab from "./tabs/DiagramTab.jsx";
 import RawTab from "./tabs/RawTab.jsx";
 import TopMenu from "./top-menu/TopMenu.jsx";
+import ModeModal from "./mode-modal/ModeModal.jsx";
 
 export const TABS = [["attack", "Attack"], ["gateway", "Gateway"], ["token", "Token"], ["diagram", "Diagram"], ["raw", "Raw"]];
-// The banner is never blank and always names the mode: this is the text used until the server answers (the server's own banner replaces it).
-export const FALLBACK_BANNER = "MOCK mode. SIMULATED: mock gateway, mock authorization server and mock tokens. No tenant, no outbound network. The mTLS defence is a simulation (no real TLS).";
+// The Real-or-mock modal replaced the simulation banner. This lab is Mock only (Real is refused), so the mode is fixed and there is no REAL line.
+export const MODE_LINES = { mock: "Everything is SIMULATED: a mock gateway, mock authorization server and mock tokens, with no tenant and no outbound network. The mTLS defence is a simulation (no real TLS)." };
+// One element, keyed, rendered in the loading/error return and the loaded return, so it never remounts between them.
+const modeModal = <ModeModal key="mode-modal" mode="mock" lines={MODE_LINES} storageKey="stl-mode" />;
 const read = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* not remembered */ } };
 const tabFromHash = () => { const id = window.location.hash.replace(/^#\/?/, "").split("?")[0]; return TABS.some(([t]) => t === id) ? id : "attack"; };
@@ -43,23 +46,27 @@ export default function App() {
     return () => window.removeEventListener("keydown", on);
   }, []);
 
-  // The banner is on every screen, loading and error states and presenter mode included.
+  // The Real-or-mock modal opens on every load, loading and error states included.
   if (loadError || !data) {
     return (
       <>
         <SkipLink />
         <main className="page" id="main" tabIndex={-1}>
-          <Banner text={FALLBACK_BANNER} />
           {loadError ? <p className="alert" role="alert">Could not reach the mock server: {loadError}</p> : <p className="muted" role="status">Loading the mock gateway...</p>}
         </main>
+        {modeModal}
       </>
     );
   }
-  return <Shell data={data} setData={setData} modeInfo={modeInfo} setModeInfo={setModeInfo} tab={tab} theme={theme} setTheme={setTheme} present={present} setPresent={setPresent} />;
+  return (
+    <>
+      <Shell data={data} setData={setData} modeInfo={modeInfo} setModeInfo={setModeInfo} tab={tab} theme={theme} setTheme={setTheme} present={present} setPresent={setPresent} />
+      {modeModal}
+    </>
+  );
 }
 
 const SkipLink = () => <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>Skip to content</a>;
-const Banner = ({ text }) => <p className="banner" role="note" data-state="mock" data-testid="banner">{text}</p>;
 
 function Shell({ data, setData, modeInfo, setModeInfo, tab, theme, setTheme, present, setPresent }) {
   const [talkOpen, setTalkOpen] = useState(false);
@@ -157,7 +164,7 @@ function Shell({ data, setData, modeInfo, setModeInfo, tab, theme, setTheme, pre
           <h1>Stolen-token LAB</h1>
           {modeInfo?.source === "real"
             ? <span className="shell-badge shell-badge--real" data-testid="mode-badge">Real</span>
-            : <span className="shell-badge" data-testid="mode-badge">Mock<span className="sr-only">: in-process mock gateway, issuer and tokens, no tenant contacted</span></span>}
+            : <span className="shell-badge" data-testid="mode-badge">Mock</span>}
         </span>
         <nav className="shell-nav" aria-label="Lab sections" onKeyDown={onTabKey}>
           {TABS.map(([id, label]) => (
@@ -181,7 +188,6 @@ function Shell({ data, setData, modeInfo, setModeInfo, tab, theme, setTheme, pre
         </TopMenu>
       </header>
       <main className="page" id="main" tabIndex={-1}>
-        <Banner text={catalog.banner || FALLBACK_BANNER} />
         <ReturnLink app="stolen-token-lab" />
         {modeNote && <p className="alert" role="status" data-testid="mode-note">{modeNote}</p>}
         <p className="muted" role="status" data-testid="reset-note">{resetNote}</p>
@@ -194,7 +200,6 @@ function Shell({ data, setData, modeInfo, setModeInfo, tab, theme, setTheme, pre
         </div>
       </main>
       <TalkTrackDialog isOpen={talkOpen} onClose={() => setTalkOpen(false)} talk={talk} />
-
     </>
   );
 }

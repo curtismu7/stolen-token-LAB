@@ -10,7 +10,7 @@ Every defence is a switch on the gateway: turn one off and exactly the attack it
 
 ## What is simulated
 
-**Everything here is SIMULATED.** The lab runs in Mock mode only: a mock authorization server, a mock gateway, two mock APIs and mock tokens (labelled `mock: true`, signed with throwaway fixture keys), all in one process. There is no tenant, no real credential and no outbound network (a netguard refuses it and a test proves it). The mTLS defence is a simulation: there is no real TLS, a header stands in for the client certificate. The banner on every page says so, also in presenter mode.
+**Everything here is SIMULATED.** The lab runs in Mock mode only: a mock authorization server, a mock gateway, two mock APIs and mock tokens (labelled `mock: true`, signed with throwaway fixture keys), all in one process. There is no tenant, no real credential and no outbound network (a netguard refuses it and a test proves it). The mTLS defence is a simulation: there is no real TLS, a header stands in for the client certificate. The Mock modal that opens the page says so, and the Mock badge stays in the header, also in presenter mode.
 
 **Live mode: none.** The header has a Mock | Live toggle on every page, but this lab has no live engine. Live is refused with a message and the page stays in Mock. (The `/api/live` routes are the hand-stepped mock world of the gateway; they are not Live mode.)
 
@@ -37,7 +37,7 @@ npm start
 
 Then open http://localhost:4950/ . Everything works in Mock mode with no setup at all: no settings file, no tenant, no network. `./scripts/run.sh` does install, build, doctor and start in one go.
 
-The pages: Attack (pick a scenario, see what was stolen and the verdict), Gateway (the ten defence switches and the mutation proof), Token (claims and the DPoP proof), Diagram (ReactFlow: movable boxes, Simulate, Reset, speed) and Raw (request, response, gateway log). Presenter mode: press `P` (or the Presenter button), `Esc` to leave; the banner and the mode stay on screen.
+The pages: Attack (pick a scenario, see what was stolen and the verdict), Gateway (the ten defence switches and the mutation proof), Token (claims and the DPoP proof), Diagram (ReactFlow: movable boxes, Simulate, Reset, speed) and Raw (request, response, gateway log). Presenter mode: press `P` (or the Presenter button), `Esc` to leave; the Mock badge stays in the header.
 
 ## Settings file
 
@@ -64,7 +64,7 @@ If the port is taken:
 
 ## Mock and live modes
 
-The header on every page has a **Mock | Live** toggle and a chip that names the mode, and the banner starts with the same mode ("MOCK mode. SIMULATED: ..."). Mock is the default and the only mode that runs. Clicking Live asks `GET /api/mode?requested=live`; the answer is data (`accepted: false` and the message), the page shows the message under the header and stays in Mock. A write that carries `mode: "live"` is refused with 409 `live_unavailable`. A bare `MODE` environment variable is not read.
+The header on every page has a **Mock | Live** toggle and a chip that names the mode, and the page opens on a modal that says MOCK ("Everything is SIMULATED: ..."). Mock is the default and the only mode that runs. Clicking Live asks `GET /api/mode?requested=live`; the answer is data (`accepted: false` and the message), the page shows the message under the header and stays in Mock. A write that carries `mode: "live"` is refused with 409 `live_unavailable`. A bare `MODE` environment variable is not read.
 
 ## Health, doctor and reset
 

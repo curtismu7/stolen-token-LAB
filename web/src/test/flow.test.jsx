@@ -12,11 +12,9 @@ afterEach(cleanup);
 const verdict = () => screen.findByTestId("verdict");
 
 describe("attack tab", () => {
-  it("shows the banner and runs the bearer replay: the replay works, the lesson", async () => {
+  it("runs the bearer replay: the replay works, the lesson", async () => {
     render(<App />);
-    expect(screen.getByTestId("banner")).toHaveTextContent(/^MOCK mode\. SIMULATED/);
     expect(await verdict()).toHaveTextContent(/Replay worked \(200\).*lesson/);
-    expect(screen.getByTestId("banner")).toHaveTextContent(/mTLS defence is a simulation/);
     expect(within(screen.getByTestId("stolen")).getByText("Access token").nextSibling).toHaveTextContent("YES");
     expect(within(screen.getByTestId("stolen")).getByText("The private key").nextSibling).toHaveTextContent("no");
   });
@@ -160,28 +158,66 @@ describe("token and raw tabs", () => {
   });
 });
 
+describe("Real-or-mock modal", () => {
+  beforeEach(() => sessionStorage.clear());
+
+  it("opens on a fresh session saying MOCK and what is simulated (mTLS included), with no simulation banner", async () => {
+    render(<App />);
+    const m = await screen.findByTestId("mode-modal");
+    expect(m).toHaveAttribute("data-mode", "mock");
+    expect(m).toHaveTextContent(/^MOCK/);
+    expect(m).toHaveTextContent(/Everything is SIMULATED/);
+    expect(m).toHaveTextContent(/no tenant and no outbound network/);
+    expect(m).toHaveTextContent(/mTLS defence is a simulation/);
+    expect(await verdict()).toBeInTheDocument();
+    expect(screen.getByTestId("mode-modal")).toBe(m);   // the same element: loading to loaded did not remount it
+    expect(screen.queryByTestId("banner")).toBeNull();
+    expect(document.querySelector("main .banner")).toBeNull();
+  });
+
+  it("closes on Got it and stays closed after a same-session reload", async () => {
+    const user = userEvent.setup();
+    const first = render(<App />);
+    await user.click(await screen.findByTestId("mode-modal-ok"));
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+    first.unmount();
+    render(<App />);
+    await verdict();
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+  });
+
+  it("Escape closes it", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByTestId("mode-modal");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+  });
+});
+
 describe("shell", () => {
-  it("Presenter keeps the banner and the mode, hides coaching copy, shows the talk line, and is remembered", async () => {
+  it("Presenter keeps the Mock badge and the mode, hides coaching copy, shows the talk line, and is remembered", async () => {
     const user = userEvent.setup();
     render(<App />);
     await verdict();
     await user.click(screen.getByTestId("presenter"));
     expect(document.documentElement.dataset.present).toBe("1");
-    expect(screen.getByTestId("banner")).toBeVisible();
-    expect(screen.getByTestId("banner")).toHaveTextContent(/^MOCK mode/);
+    expect(screen.getByTestId("mode-badge")).toBeVisible();
+    expect(screen.getByTestId("mode-badge")).toHaveTextContent(/^Mock$/);   // modal only: no claim text, not even for screen readers
+    expect(screen.getByTestId("mode-badge")).not.toHaveAttribute("title");   // modal only: the modal's claim is not repeated as a tooltip on the badge
     expect(screen.getByTestId("mode-select")).toBeVisible();
     expect(screen.getByTestId("presenter-say")).toHaveTextContent(/Whoever holds this token is the agent/);
     expect(localStorage.getItem("stl.present")).toBe("1");
     expect(screen.getByTestId("presenter")).toHaveTextContent("Exit present (Esc)");
   });
 
-  it("P toggles presenter mode and Esc leaves it, both with the banner on screen; modifier keys and typing are ignored", async () => {
+  it("P toggles presenter mode and Esc leaves it, both with the Mock badge on screen; modifier keys and typing are ignored", async () => {
     const user = userEvent.setup();
     render(<App />);
     await verdict();
     await user.keyboard("p");
     expect(document.documentElement.dataset.present).toBe("1");
-    expect(screen.getByTestId("banner")).toBeVisible();
+    expect(screen.getByTestId("mode-badge")).toBeVisible();
     await user.keyboard("{Escape}");
     expect(document.documentElement.dataset.present).toBeUndefined();
     await user.keyboard("{Meta>}p{/Meta}");
@@ -207,7 +243,7 @@ describe("shell", () => {
       expect(screen.getByTestId("mode-select")).toHaveValue("mock");
       expect(screen.getByRole("option", { name: "Real" })).toBeDisabled();
     }
-    expect(screen.getByTestId("banner")).toHaveTextContent(/^MOCK mode/);
+    expect(screen.getByTestId("mode-badge")).toHaveTextContent(/^Mock/);
   });
 
   it("a reset made through the API or the script is noticed when the page regains focus", async () => {
@@ -231,7 +267,7 @@ describe("shell", () => {
     expect(screen.getAllByRole("banner")).toHaveLength(1);
   });
 
-  it("shell bar: brand, Mock badge, the current section pill and the TopMenu in header.shell-bar; the banner opens <main>", async () => {
+  it("shell bar: brand, Mock badge, the current section pill and the TopMenu in header.shell-bar; no simulation banner opens <main>", async () => {
     const user = userEvent.setup();
     render(<App />);
     await verdict();
@@ -243,7 +279,8 @@ describe("shell", () => {
     expect(bar.querySelector('.shell-nav a[aria-current="page"]')).toHaveTextContent("Attack");
     expect(bar.querySelector("[data-testid=top-menu]")).toHaveClass("shell-right");
     expect(bar.nextElementSibling).toBe(screen.getByRole("main"));
-    expect(screen.getByRole("main").firstElementChild).toBe(screen.getByTestId("banner"));
+    expect(screen.queryByTestId("banner")).toBeNull();
+    expect(document.querySelector("main .banner")).toBeNull();
     await user.click(screen.getByRole("link", { name: "Token" }));
     expect(bar.querySelector('.shell-nav a[aria-current="page"]')).toHaveTextContent("Token");
   });
@@ -319,11 +356,12 @@ describe("shell", () => {
     expect(reveal("<img src=x onerror=1>‮")).toEqual([{ text: "<img src=x onerror=1>" }, { chip: "[U+202E]" }]);
   });
 
-  it("a server error shows the banner and an alert, not a blank page", async () => {
+  it("a server error shows the Mock modal and an alert, not a blank page", async () => {
+    sessionStorage.clear();
     globalThis.fetch = async () => new Response("{}", { status: 500 });
     render(<App />);
     expect(await screen.findByRole("alert")).toHaveTextContent(/Could not reach/);
-    expect(screen.getByTestId("banner")).toBeInTheDocument();
+    expect(screen.getByTestId("mode-modal")).toHaveAttribute("data-mode", "mock");
   });
 
   it("a scenario or persona that fails to run shows an alert", async () => {

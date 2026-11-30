@@ -164,7 +164,7 @@ function Shell({ data, setData, modeInfo, setModeInfo, tab, theme, setTheme, pre
           <h1>Stolen-token LAB</h1>
           {modeInfo?.source === "real"
             ? <span className="shell-badge shell-badge--real" data-testid="mode-badge">Real</span>
-            : <span className="shell-badge" data-testid="mode-badge">Mock<span className="sr-only">: in-process mock gateway, issuer and tokens, no tenant contacted</span></span>}
+            : <span className="shell-badge" data-testid="mode-badge">Mock</span>}
         </span>
         <nav className="shell-nav" aria-label="Lab sections" onKeyDown={onTabKey}>
           {TABS.map(([id, label]) => (

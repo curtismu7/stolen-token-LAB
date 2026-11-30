@@ -203,7 +203,7 @@ describe("shell", () => {
     await user.click(screen.getByTestId("presenter"));
     expect(document.documentElement.dataset.present).toBe("1");
     expect(screen.getByTestId("mode-badge")).toBeVisible();
-    expect(screen.getByTestId("mode-badge")).toHaveTextContent(/^Mock/);
+    expect(screen.getByTestId("mode-badge")).toHaveTextContent(/^Mock$/);   // modal only: no claim text, not even for screen readers
     expect(screen.getByTestId("mode-badge")).not.toHaveAttribute("title");   // modal only: the modal's claim is not repeated as a tooltip on the badge
     expect(screen.getByTestId("mode-select")).toBeVisible();
     expect(screen.getByTestId("presenter-say")).toHaveTextContent(/Whoever holds this token is the agent/);
